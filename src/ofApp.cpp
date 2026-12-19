@@ -286,7 +286,7 @@ void ofApp::curves(Effect& e, glm::vec2 pos) {
 		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::MoveCurve>());
 		m->setMotionColor(std::make_unique<FadeInFadeOut>());
 		m->setup(now, DM::CIRCLE, pos, glm::vec2(1.0, 1.0), 22, 22, 0.0f, color, AM::ANCHOR_CENTER);
-		m->getMotionTransform()->startMoveCurve(pos, target, ofRandom(-200, 200), 1.0, 0.03 * i, ofxeasing::cubic::easeInOut);
+		m->getMotionTransform()->startMoveCurve(pos, target, ofRandom(-200, 200), 1.0, 0.03 * i, ofxeasing::quad::easeOut);
 		fade(*m, 1.0, 0.4);
 		e.parts.push_back(std::move(m));
 	}

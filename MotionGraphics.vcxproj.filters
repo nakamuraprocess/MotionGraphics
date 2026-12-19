@@ -86,7 +86,7 @@
     <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\2d\Scale.h">
       <Filter>addons\ofxMotion\src\motions\2d</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\2d\SignWaveNoise.h">
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\2d\SineWaveNoise.h">
       <Filter>addons\ofxMotion\src\motions\2d</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\DefaultTransform.h">

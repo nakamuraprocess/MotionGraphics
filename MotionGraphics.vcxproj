@@ -244,7 +244,7 @@
     <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\2d\MoveRadial.h" />
     <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\2d\Rotate.h" />
     <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\2d\Scale.h" />
-    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\2d\SignWaveNoise.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\2d\SineWaveNoise.h" />
     <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\DefaultTransform.h" />
     <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\MoveLiner.h" />
     <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\base\MotionBase.h" />
