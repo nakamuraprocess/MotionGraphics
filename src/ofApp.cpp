@@ -39,7 +39,11 @@ void ofApp::setup() {
 		[this](Effect& e, glm::vec2 p) { curves(e, p); },
 		[this](Effect& e, glm::vec2 p) { curtain(e, p); },
 		[this](Effect& e, glm::vec2 p) { spiral(e, p); },
-		[this](Effect& e, glm::vec2 p) { rain(e, p); }
+		[this](Effect& e, glm::vec2 p) { rain(e, p); },
+		[this](Effect& e, glm::vec2 p) { tunnel(e, p); },
+		[this](Effect& e, glm::vec2 p) { explode3d(e, p); },
+		[this](Effect& e, glm::vec2 p) { ring3d(e, p); },
+		[this](Effect& e, glm::vec2 p) { sink(e, p); }
 	};
 }
 
@@ -51,6 +55,9 @@ void ofApp::update() {
 	for (auto& e : effects) {
 		for (auto& p : e.parts) {
 			p->update(now);
+		}
+		for (auto& p : e.parts3d) {
+			p.motion->update(now);
 		}
 	}
 
@@ -66,6 +73,15 @@ void ofApp::draw() {
 	for (auto& e : effects) {
 		for (auto& p : e.parts) {
 			p->draw();
+		}
+		if (!e.parts3d.empty()) {
+			// oF's default perspective maps the z = 0 plane to screen pixels,
+			// so 3D objects can use the click position directly.
+			ofEnableDepthTest();
+			for (auto& p : e.parts3d) {
+				draw3d(p);
+			}
+			ofDisableDepthTest();
 		}
 	}
 
@@ -321,5 +337,157 @@ void ofApp::rain(Effect& e, glm::vec2 pos) {
 		m->setup(now, DM::RECT, from, glm::vec2(1.0, 1.0), 4, 80, 0.0f, color, AM::ANCHOR_CENTER);
 		m->getMotionTransform()->startMoveLiner(from, to, 0.8, ofRandom(0.3), ofxeasing::quad::easeIn);
 		e.parts.push_back(std::move(m));
+	}
+}
+
+//==============================================================
+// 3D variations (ofxMotion3D)
+//
+// ofxMotion3D only calculates the position and the color,
+// so each Part3D is drawn by draw3d().
+// z > 0 comes toward the viewer, z < 0 goes away from the viewer.
+//==============================================================
+
+void ofApp::draw3d(const Part3D& p) {
+	int alpha = p.motion->getMotionColor()->getColor().a;
+	if (alpha <= 0) {
+		return;
+	}
+	float angle = p.spinSpeed * (now - p.startTime);
+
+	ofPushStyle();
+	ofPushMatrix();
+	ofTranslate(p.motion->getPos());
+	ofRotateDeg(angle, p.spinAxis.x, p.spinAxis.y, p.spinAxis.z);
+
+	ofFill();
+	ofSetColor(p.color, alpha);
+	switch (p.shape) {
+	case Part3D::Shape::BOX:
+		ofDrawBox(0, 0, 0, p.size);
+		// Dark edges make the depth easier to see
+		ofNoFill();
+		ofSetColor(0, alpha * 0.35f);
+		ofDrawBox(0, 0, 0, p.size * 1.01f);
+		break;
+	case Part3D::Shape::SPHERE:
+		ofSetSphereResolution(24);
+		ofDrawSphere(0, 0, 0, p.size * 0.5f);
+		break;
+	case Part3D::Shape::CONE:
+		ofSetConeResolution(24, 1, 1);
+		ofDrawCone(0, 0, 0, p.size * 0.5f, p.size);
+		break;
+	}
+
+	ofPopMatrix();
+	ofPopStyle();
+}
+
+// Boxes flying out of the depth toward the viewer
+void ofApp::tunnel(Effect& e, glm::vec2 pos) {
+	const int n = 14;
+	const float radius = 160;
+	ofColor color = pickColor();
+	for (int i = 0; i < n; i++) {
+		float radian = TWO_PI / n * i;
+		float delay = 0.05f * i;
+		glm::vec3 from(pos.x + cos(radian) * radius, pos.y + sin(radian) * radius, -3000);
+		glm::vec3 to(from.x, from.y, 400);
+
+		Part3D p;
+		p.motion = std::make_unique<ofxMotion3D>();
+		p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLiner>());
+		p.motion->setMotionColor(std::make_unique<FadeInFadeOut>());
+		p.motion->setup(now, from, glm::vec3(1.0, 1.0, 1.0), 50, 50);
+		p.motion->getMotionTransform()->startMoveLiner(from, to, 1.2, delay, ofxeasing::quad::easeIn);
+		p.motion->getMotionColor()->startFadeInFadeOut(0, 255, 0.0, 1.2 + delay, 0.0, ofxeasing::linear::easeNone);
+		p.shape = Part3D::Shape::BOX;
+		p.color = color;
+		p.size = 50;
+		p.spinAxis = glm::vec3(0, 0, 1);
+		p.spinSpeed = 180;
+		p.startTime = now;
+		e.parts3d.push_back(std::move(p));
+	}
+}
+
+// Boxes, spheres and cones exploding in all 3D directions
+void ofApp::explode3d(Effect& e, glm::vec2 pos) {
+	const int n = 20;
+	glm::vec3 from(pos.x, pos.y, 0);
+	for (int i = 0; i < n; i++) {
+		glm::vec3 distance(ofRandom(-500, 500), ofRandom(-400, 400), ofRandom(-1500, 350));
+
+		Part3D p;
+		p.motion = std::make_unique<ofxMotion3D>();
+		p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLiner>());
+		p.motion->setMotionColor(std::make_unique<FadeInFadeOut>());
+		p.motion->setup(now, from, glm::vec3(1.0, 1.0, 1.0), 40, 40);
+		p.motion->getMotionTransform()->startMoveLiner(distance, 1.4, 0.0, ofxeasing::quart::easeOut);
+		p.motion->getMotionColor()->startFadeInFadeOut(0, 255, 0.0, 1.0, 0.4, ofxeasing::linear::easeNone);
+		p.shape = static_cast<Part3D::Shape>(i % 3);
+		p.color = pickColor();
+		p.size = ofRandom(25, 55);
+		p.spinAxis = glm::normalize(glm::vec3(ofRandom(-1, 1), ofRandom(-1, 1), ofRandom(-1, 1)) + glm::vec3(0.001f));
+		p.spinSpeed = ofRandom(-360, 360);
+		p.startTime = now;
+		e.parts3d.push_back(std::move(p));
+	}
+}
+
+// Spheres gathering from the depth into a ring
+void ofApp::ring3d(Effect& e, glm::vec2 pos) {
+	const int n = 12;
+	const float radius = 220;
+	ofColor color = pickColor();
+	for (int i = 0; i < n; i++) {
+		float radian = TWO_PI / n * i;
+		float delay = 0.05f * i;
+		glm::vec3 to(pos.x + cos(radian) * radius, pos.y + sin(radian) * radius, 0);
+		glm::vec3 from(to.x, to.y, -2500);
+
+		Part3D p;
+		p.motion = std::make_unique<ofxMotion3D>();
+		p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLiner>());
+		p.motion->setMotionColor(std::make_unique<FadeInFadeOut>());
+		p.motion->setup(now, from, glm::vec3(1.0, 1.0, 1.0), 44, 44);
+		p.motion->getMotionTransform()->startMoveLiner(from, to, 1.0, delay, ofxeasing::back::easeOut);
+		p.motion->getMotionColor()->startFadeInFadeOut(0, 255, 0.0, 1.2 + delay, 0.4, ofxeasing::linear::easeNone);
+		p.shape = Part3D::Shape::SPHERE;
+		p.color = color;
+		p.size = 44;
+		p.startTime = now;
+		e.parts3d.push_back(std::move(p));
+	}
+}
+
+// A grid of cubes sinking into the depth, from the center outward
+void ofApp::sink(Effect& e, glm::vec2 pos) {
+	const int cols = 5;
+	const float spacing = 70;
+	ofColor color = pickColor();
+	for (int y = 0; y < cols; y++) {
+		for (int x = 0; x < cols; x++) {
+			glm::vec2 offset((x - (cols - 1) * 0.5f) * spacing, (y - (cols - 1) * 0.5f) * spacing);
+			float delay = glm::length(offset) / spacing * 0.08f;
+			glm::vec3 from(pos.x + offset.x, pos.y + offset.y, 200);
+			glm::vec3 to(from.x, from.y, -2500);
+
+			Part3D p;
+			p.motion = std::make_unique<ofxMotion3D>();
+			p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLiner>());
+			p.motion->setMotionColor(std::make_unique<FadeInFadeOut>());
+			p.motion->setup(now, from, glm::vec3(1.0, 1.0, 1.0), 56, 56);
+			p.motion->getMotionTransform()->startMoveLiner(from, to, 1.2, delay, ofxeasing::quart::easeIn);
+			p.motion->getMotionColor()->startFadeInFadeOut(0, 255, 0.0, 0.8 + delay, 0.6, ofxeasing::linear::easeNone);
+			p.shape = Part3D::Shape::BOX;
+			p.color = color;
+			p.size = 56;
+			p.spinAxis = glm::vec3(1, 1, 0);
+			p.spinSpeed = 90;
+			p.startTime = now;
+			e.parts3d.push_back(std::move(p));
+		}
 	}
 }
