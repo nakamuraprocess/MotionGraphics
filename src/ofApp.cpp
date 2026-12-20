@@ -40,6 +40,7 @@ void ofApp::setup() {
 		[this](Effect& e, glm::vec2 p) { curtain(e, p); },
 		[this](Effect& e, glm::vec2 p) { spiral(e, p); },
 		[this](Effect& e, glm::vec2 p) { rain(e, p); },
+		[this](Effect& e, glm::vec2 p) { fireflies(e, p); },
 		[this](Effect& e, glm::vec2 p) { tunnel(e, p); },
 		[this](Effect& e, glm::vec2 p) { explode3d(e, p); },
 		[this](Effect& e, glm::vec2 p) { ring3d(e, p); },
@@ -86,7 +87,8 @@ void ofApp::draw() {
 	}
 
 	ofSetColor(0, 80);
-	ofDrawBitmapString("Click or press A-Z / 0-9.  SPACE: change background", 20, ofGetHeight() - 20);
+	std::string keys = ofToUpper(keyOrder.substr(0, std::min(keyOrder.size(), variations.size())));
+	ofDrawBitmapString("Click or press " + keys + ".  SPACE: change background", 20, ofGetHeight() - 20);
 }
 
 //--------------------------------------------------------------
@@ -95,11 +97,13 @@ void ofApp::keyPressed(int key) {
 		changeBackground();
 		return;
 	}
-	if ((key >= 'a' && key <= 'z') || (key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9')) {
-		// Each key always plays the same variation, like Patatap.
-		int variation = std::tolower(key) % variations.size();
-		glm::vec2 pos(ofRandom(ofGetWidth() * 0.2, ofGetWidth() * 0.8), ofRandom(ofGetHeight() * 0.2, ofGetHeight() * 0.8));
-		trigger(pos, variation);
+	// Keys are assigned in keyboard order, one per variation.
+	if (key >= 0 && key < 256) {
+		size_t index = keyOrder.find((char)std::tolower(key));
+		if (index != std::string::npos && index < variations.size()) {
+			glm::vec2 pos(ofRandom(ofGetWidth() * 0.2, ofGetWidth() * 0.8), ofRandom(ofGetHeight() * 0.2, ofGetHeight() * 0.8));
+			trigger(pos, (int)index);
+		}
 	}
 }
 
@@ -336,6 +340,24 @@ void ofApp::rain(Effect& e, glm::vec2 pos) {
 		m->setMotionColor(std::make_unique<DefaultColor>());
 		m->setup(now, DM::RECT, from, glm::vec2(1.0, 1.0), 4, 80, 0.0f, color, AM::ANCHOR_CENTER);
 		m->getMotionTransform()->startMoveLiner(from, to, 0.8, ofRandom(0.3), ofxeasing::quad::easeIn);
+		e.parts.push_back(std::move(m));
+	}
+}
+
+// Small circles wandering around the click position like fireflies.
+// The wandering range grows from 0, so they spread out smoothly from the center.
+void ofApp::fireflies(Effect& e, glm::vec2 pos) {
+	const int n = 14;
+	ofColor color = pickColor();
+	for (int i = 0; i < n; i++) {
+		// The setup position is used as the noise seed, not as the drawing position
+		glm::vec2 seed(ofRandom(0, 1000), ofRandom(0, 1000));
+		auto m = std::make_unique<ofxMotion2D>();
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::SineWaveNoise>());
+		m->setMotionColor(std::make_unique<FadeInFadeOut>());
+		m->setup(now, DM::CIRCLE, seed, glm::vec2(1.0, 1.0), 14, 14, 0.0f, color, AM::ANCHOR_CENTER);
+		m->getMotionTransform()->startSineWaveNoise(glm::vec2(0, 0), glm::vec2(220, 220), 0.8, pos, 2.0, 0.0, ofxeasing::quad::easeOut);
+		fade(*m, 1.4, 0.6);
 		e.parts.push_back(std::move(m));
 	}
 }

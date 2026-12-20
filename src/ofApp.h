@@ -75,6 +75,7 @@ private:
 	void curtain(Effect& e, glm::vec2 pos);
 	void spiral(Effect& e, glm::vec2 pos);
 	void rain(Effect& e, glm::vec2 pos);
+	void fireflies(Effect& e, glm::vec2 pos);
 
 	// 3D animation variations (ofxMotion3D)
 	void tunnel(Effect& e, glm::vec2 pos);
@@ -89,6 +90,9 @@ private:
 	ofxMotion2D background;
 	std::vector<ofColor> palette;
 	ofColor bgColorTarget;
+
+	// Keys assigned to the variations, in this order
+	const std::string keyOrder = "qwertyuiopasdfghjkl";
 
 	float now = 0.0f, delta = 0.0f, fps = 60.0f;
 	const size_t maxEffects = 64;
