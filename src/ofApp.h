@@ -73,7 +73,12 @@ private:
 	void rainbowRing(Effect& e, glm::vec2 pos);  // MoveRadial + HueCycle
 	void neon(Effect& e, glm::vec2 pos);         // Skew + Flicker
 
-	std::vector<std::function<void(Effect&, glm::vec2)>> variations;
+	// An animation variation: its name (set to every motion with setMotionName()) and the function that creates it
+	struct Variation {
+		std::string name;
+		std::function<void(Effect&, glm::vec2)> play;
+	};
+	std::vector<Variation> variations;
 	std::vector<Effect> effects;
 
 	ofxMotion2D background;

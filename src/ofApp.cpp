@@ -30,32 +30,32 @@ void ofApp::setup() {
 	background.setup(now, DM::RECT, glm::vec2(0, 0), glm::vec2(1.0, 1.0), 1, 1, 0.0f, bgColorTarget, AM::ANCHOR_TOP_LEFT);
 
 	variations = {
-		[this](Effect& e, glm::vec2 p) { burst(e, p); },
-		[this](Effect& e, glm::vec2 p) { pop(e, p); },
-		[this](Effect& e, glm::vec2 p) { orbit(e, p); },
-		[this](Effect& e, glm::vec2 p) { train(e, p); },
-		[this](Effect& e, glm::vec2 p) { propeller(e, p); },
-		[this](Effect& e, glm::vec2 p) { bounceRow(e, p); },
-		[this](Effect& e, glm::vec2 p) { confetti(e, p); },
-		[this](Effect& e, glm::vec2 p) { curves(e, p); },
-		[this](Effect& e, glm::vec2 p) { curtain(e, p); },
-		[this](Effect& e, glm::vec2 p) { spiral(e, p); },
-		[this](Effect& e, glm::vec2 p) { rain(e, p); },
-		[this](Effect& e, glm::vec2 p) { fireflies(e, p); },
-		[this](Effect& e, glm::vec2 p) { tunnel(e, p); },
-		[this](Effect& e, glm::vec2 p) { explode3d(e, p); },
-		[this](Effect& e, glm::vec2 p) { ring3d(e, p); },
-		[this](Effect& e, glm::vec2 p) { sink(e, p); },
-		[this](Effect& e, glm::vec2 p) { fountain(e, p); },
-		[this](Effect& e, glm::vec2 p) { pendulums(e, p); },
-		[this](Effect& e, glm::vec2 p) { springs(e, p); },
-		[this](Effect& e, glm::vec2 p) { jelly(e, p); },
-		[this](Effect& e, glm::vec2 p) { snake(e, p); },
-		[this](Effect& e, glm::vec2 p) { cards(e, p); },
-		[this](Effect& e, glm::vec2 p) { satellites(e, p); },
-		[this](Effect& e, glm::vec2 p) { rainbowRing(e, p); },
-		[this](Effect& e, glm::vec2 p) { neon(e, p); },
-		[this](Effect& e, glm::vec2 p) { tornado(e, p); }
+		{ "burst", [this](Effect& e, glm::vec2 p) { burst(e, p); } },
+		{ "pop", [this](Effect& e, glm::vec2 p) { pop(e, p); } },
+		{ "orbit", [this](Effect& e, glm::vec2 p) { orbit(e, p); } },
+		{ "train", [this](Effect& e, glm::vec2 p) { train(e, p); } },
+		{ "propeller", [this](Effect& e, glm::vec2 p) { propeller(e, p); } },
+		{ "bounceRow", [this](Effect& e, glm::vec2 p) { bounceRow(e, p); } },
+		{ "confetti", [this](Effect& e, glm::vec2 p) { confetti(e, p); } },
+		{ "curves", [this](Effect& e, glm::vec2 p) { curves(e, p); } },
+		{ "curtain", [this](Effect& e, glm::vec2 p) { curtain(e, p); } },
+		{ "spiral", [this](Effect& e, glm::vec2 p) { spiral(e, p); } },
+		{ "rain", [this](Effect& e, glm::vec2 p) { rain(e, p); } },
+		{ "fireflies", [this](Effect& e, glm::vec2 p) { fireflies(e, p); } },
+		{ "tunnel", [this](Effect& e, glm::vec2 p) { tunnel(e, p); } },
+		{ "explode3d", [this](Effect& e, glm::vec2 p) { explode3d(e, p); } },
+		{ "ring3d", [this](Effect& e, glm::vec2 p) { ring3d(e, p); } },
+		{ "sink", [this](Effect& e, glm::vec2 p) { sink(e, p); } },
+		{ "fountain", [this](Effect& e, glm::vec2 p) { fountain(e, p); } },
+		{ "pendulums", [this](Effect& e, glm::vec2 p) { pendulums(e, p); } },
+		{ "springs", [this](Effect& e, glm::vec2 p) { springs(e, p); } },
+		{ "jelly", [this](Effect& e, glm::vec2 p) { jelly(e, p); } },
+		{ "snake", [this](Effect& e, glm::vec2 p) { snake(e, p); } },
+		{ "cards", [this](Effect& e, glm::vec2 p) { cards(e, p); } },
+		{ "satellites", [this](Effect& e, glm::vec2 p) { satellites(e, p); } },
+		{ "rainbowRing", [this](Effect& e, glm::vec2 p) { rainbowRing(e, p); } },
+		{ "neon", [this](Effect& e, glm::vec2 p) { neon(e, p); } },
+		{ "tornado", [this](Effect& e, glm::vec2 p) { tornado(e, p); } }
 	};
 }
 
@@ -143,7 +143,16 @@ void ofApp::trigger(glm::vec2 pos, int variation) {
 	}
 
 	effects.emplace_back();
-	variations[variation](effects.back(), pos);
+	Effect& effect = effects.back();
+	variations[variation].play(effect, pos);
+
+	// Name every motion of the effect after its variation
+	for (auto& p : effect.parts) {
+		p->setMotionName(variations[variation].name);
+	}
+	for (auto& p : effect.parts3d) {
+		p->setMotionName(variations[variation].name);
+	}
 
 	// Occasionally change the background, like Patatap
 	if (ofRandom(1.0) < 0.2) {
