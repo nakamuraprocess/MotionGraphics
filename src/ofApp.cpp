@@ -217,10 +217,10 @@ void ofApp::train(Effect& e, glm::vec2 pos) {
 	glm::vec2 to(toRight ? ofGetWidth() + 50 : -50, pos.y);
 	for (int i = 0; i < n; i++) {
 		auto m = std::make_unique<ofxMotion2D>();
-		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::MoveLiner>());
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::MoveLinear>());
 		m->setMotionColor(std::make_unique<DefaultColor>());
 		m->setup(now, DM::RECT, from, glm::vec2(1.0, 1.0), 40, 40, 0.0f, color, AM::ANCHOR_CENTER);
-		m->getMotionTransform()->startMoveLiner(from, to, 1.0, 0.04 * i, ofxeasing::quart::easeInOut);
+		m->getMotionTransform()->startMoveLinear(from, to, 1.0, 0.04 * i, ofxeasing::quart::easeInOut);
 		e.parts.push_back(std::move(m));
 	}
 }
@@ -258,20 +258,25 @@ void ofApp::bounceRow(Effect& e, glm::vec2 pos) {
 	}
 }
 
-// Small rectangles scattering while spinning and shrinking
+// Small rectangles scattering while spinning and shrinking.
+// Parallel runs MoveLinear, Rotate and Scale on one object at the same time.
 void ofApp::confetti(Effect& e, glm::vec2 pos) {
 	const int n = 30;
 	for (int i = 0; i < n; i++) {
+		auto parallel = std::make_unique<OFX_MOTION_2D::Parallel>();
+		auto* linear = parallel->add(std::make_unique<OFX_MOTION_2D::MoveLinear>());
+		auto* rotate = parallel->add(std::make_unique<OFX_MOTION_2D::Rotate>());
+		auto* scale = parallel->add(std::make_unique<OFX_MOTION_2D::Scale>());
+
 		auto m = std::make_unique<ofxMotion2D>();
-		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::MoveLinerRotateScale>());
+		m->setMotionTransform(std::move(parallel));
 		m->setMotionColor(std::make_unique<FadeInFadeOut>());
-		// A non-zero initial angle enables rotation drawing
-		m->setup(now, DM::RECT, pos, glm::vec2(1.0, 1.0), 12, 22, 0.01f, pickColor(), AM::ANCHOR_CENTER);
-		auto* t = m->getMotionTransform();
+		m->setup(now, DM::RECT, pos, glm::vec2(1.0, 1.0), 12, 22, 0.0f, pickColor(), AM::ANCHOR_CENTER);
+
 		glm::vec2 distance(ofRandom(-450, 450), ofRandom(-350, 350));
-		t->startMoveLiner(distance, 1.2, 0.0, ofxeasing::quart::easeOut);
-		t->startRotate(ofRandom(-720, 720), 0.0, 1.2, ofxeasing::quart::easeOut);
-		t->startScale(glm::vec2(-0.8, -0.8), 1.2, 0.0, ofxeasing::quad::easeIn);
+		linear->startMoveLinear(distance, 1.2, 0.0, ofxeasing::quart::easeOut);
+		rotate->startRotate(ofRandom(-720, 720), 0.0, 1.2, ofxeasing::quart::easeOut);
+		scale->startScale(glm::vec2(-0.8, -0.8), 1.2, 0.0, ofxeasing::quad::easeIn);
 		fade(*m, 0.9, 0.4);
 		e.parts.push_back(std::move(m));
 	}
@@ -304,10 +309,10 @@ void ofApp::curtain(Effect& e, glm::vec2 pos) {
 	glm::vec2 from = vertical ? glm::vec2(0, -h) : glm::vec2(-w, 0);
 	glm::vec2 to = vertical ? glm::vec2(0, h) : glm::vec2(w, 0);
 	auto m = std::make_unique<ofxMotion2D>();
-	m->setMotionTransform(std::make_unique<OFX_MOTION_2D::MoveLiner>());
+	m->setMotionTransform(std::make_unique<OFX_MOTION_2D::MoveLinear>());
 	m->setMotionColor(std::make_unique<DefaultColor>());
 	m->setup(now, DM::RECT, from, glm::vec2(1.0, 1.0), w, h, 0.0f, pickColor(), AM::ANCHOR_TOP_LEFT);
-	m->getMotionTransform()->startMoveLiner(from, to, 0.9, 0.0, ofxeasing::quart::easeInOut);
+	m->getMotionTransform()->startMoveLinear(from, to, 0.9, 0.0, ofxeasing::quart::easeInOut);
 	e.parts.push_back(std::move(m));
 }
 
@@ -336,10 +341,10 @@ void ofApp::rain(Effect& e, glm::vec2 pos) {
 		glm::vec2 from(pos.x + ofRandom(-300, 300), -100);
 		glm::vec2 to(from.x, h + 100);
 		auto m = std::make_unique<ofxMotion2D>();
-		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::MoveLiner>());
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::MoveLinear>());
 		m->setMotionColor(std::make_unique<DefaultColor>());
 		m->setup(now, DM::RECT, from, glm::vec2(1.0, 1.0), 4, 80, 0.0f, color, AM::ANCHOR_CENTER);
-		m->getMotionTransform()->startMoveLiner(from, to, 0.8, ofRandom(0.3), ofxeasing::quad::easeIn);
+		m->getMotionTransform()->startMoveLinear(from, to, 0.8, ofRandom(0.3), ofxeasing::quad::easeIn);
 		e.parts.push_back(std::move(m));
 	}
 }
@@ -419,10 +424,10 @@ void ofApp::tunnel(Effect& e, glm::vec2 pos) {
 
 		Part3D p;
 		p.motion = std::make_unique<ofxMotion3D>();
-		p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLiner>());
+		p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLinear>());
 		p.motion->setMotionColor(std::make_unique<FadeInFadeOut>());
 		p.motion->setup(now, from, glm::vec3(1.0, 1.0, 1.0), 50, 50);
-		p.motion->getMotionTransform()->startMoveLiner(from, to, 1.2, delay, ofxeasing::quad::easeIn);
+		p.motion->getMotionTransform()->startMoveLinear(from, to, 1.2, delay, ofxeasing::quad::easeIn);
 		p.motion->getMotionColor()->startFadeInFadeOut(0, 255, 0.0, 1.2 + delay, 0.0, ofxeasing::linear::easeNone);
 		p.shape = Part3D::Shape::BOX;
 		p.color = color;
@@ -443,10 +448,10 @@ void ofApp::explode3d(Effect& e, glm::vec2 pos) {
 
 		Part3D p;
 		p.motion = std::make_unique<ofxMotion3D>();
-		p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLiner>());
+		p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLinear>());
 		p.motion->setMotionColor(std::make_unique<FadeInFadeOut>());
 		p.motion->setup(now, from, glm::vec3(1.0, 1.0, 1.0), 40, 40);
-		p.motion->getMotionTransform()->startMoveLiner(distance, 1.4, 0.0, ofxeasing::quart::easeOut);
+		p.motion->getMotionTransform()->startMoveLinear(distance, 1.4, 0.0, ofxeasing::quart::easeOut);
 		p.motion->getMotionColor()->startFadeInFadeOut(0, 255, 0.0, 1.0, 0.4, ofxeasing::linear::easeNone);
 		p.shape = static_cast<Part3D::Shape>(i % 3);
 		p.color = pickColor();
@@ -471,10 +476,10 @@ void ofApp::ring3d(Effect& e, glm::vec2 pos) {
 
 		Part3D p;
 		p.motion = std::make_unique<ofxMotion3D>();
-		p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLiner>());
+		p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLinear>());
 		p.motion->setMotionColor(std::make_unique<FadeInFadeOut>());
 		p.motion->setup(now, from, glm::vec3(1.0, 1.0, 1.0), 44, 44);
-		p.motion->getMotionTransform()->startMoveLiner(from, to, 1.0, delay, ofxeasing::back::easeOut);
+		p.motion->getMotionTransform()->startMoveLinear(from, to, 1.0, delay, ofxeasing::back::easeOut);
 		p.motion->getMotionColor()->startFadeInFadeOut(0, 255, 0.0, 1.2 + delay, 0.4, ofxeasing::linear::easeNone);
 		p.shape = Part3D::Shape::SPHERE;
 		p.color = color;
@@ -498,10 +503,10 @@ void ofApp::sink(Effect& e, glm::vec2 pos) {
 
 			Part3D p;
 			p.motion = std::make_unique<ofxMotion3D>();
-			p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLiner>());
+			p.motion->setMotionTransform(std::make_unique<OFX_MOTION_3D::MoveLinear>());
 			p.motion->setMotionColor(std::make_unique<FadeInFadeOut>());
 			p.motion->setup(now, from, glm::vec3(1.0, 1.0, 1.0), 56, 56);
-			p.motion->getMotionTransform()->startMoveLiner(from, to, 1.2, delay, ofxeasing::quart::easeIn);
+			p.motion->getMotionTransform()->startMoveLinear(from, to, 1.2, delay, ofxeasing::quart::easeIn);
 			p.motion->getMotionColor()->startFadeInFadeOut(0, 255, 0.0, 0.8 + delay, 0.6, ofxeasing::linear::easeNone);
 			p.shape = Part3D::Shape::BOX;
 			p.color = color;
