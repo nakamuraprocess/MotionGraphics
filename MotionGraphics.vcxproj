@@ -232,6 +232,18 @@
     <ClCompile Include="..\..\..\addons\ofxMotion\src\ofxMotion3D.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\Bounce.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\Helix.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\LookAt.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\MoveCurve.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\Orbit.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\Oscillate.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\Parallel.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\Path.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\Scale.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\Shake.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\SineWaveNoise.h" />
+    <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\3d\Spin.h" />
     <ClInclude Include="src\ofApp.h" />
     <ClInclude Include="..\..\..\addons\ofxEasing\src\ofxEasing.h" />
     <ClInclude Include="..\..\..\addons\ofxMotion\src\motions\2d\Bounce.h" />

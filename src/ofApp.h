@@ -8,26 +8,12 @@
 #include <vector>
 #include <functional>
 
-// A 3D object animated by ofxMotion3D.
-// ofxMotion3D has no draw(), so the app draws the shape at getPos().
-struct Part3D {
-	enum class Shape { BOX, SPHERE, CONE };
-
-	std::unique_ptr<ofxMotion3D> motion;
-	Shape shape = Shape::BOX;
-	ofColor color;
-	float size = 40.0f;
-	glm::vec3 spinAxis = glm::vec3(0, 1, 0);
-	float spinSpeed = 0.0f;  // degrees per second
-	float startTime = 0.0f;
-};
-
 // A group of motions spawned by a single click or key press.
 // Each part is removed when ofxMotion2D/3D::isAlive() becomes false,
 // and the effect is removed when it has no parts left.
 struct Effect {
 	std::vector<std::unique_ptr<ofxMotion2D>> parts;
-	std::vector<Part3D> parts3d;
+	std::vector<std::unique_ptr<ofxMotion3D>> parts3d;
 };
 
 class ofApp : public ofBaseApp {
@@ -67,7 +53,14 @@ private:
 	void explode3d(Effect& e, glm::vec2 pos);
 	void ring3d(Effect& e, glm::vec2 pos);
 	void sink(Effect& e, glm::vec2 pos);
-	void draw3d(const Part3D& p);
+	void tornado(Effect& e, glm::vec2 pos);
+
+	// Creates a 3D motion that moves in a straight line while spinning (Parallel of MoveLinear and Spin).
+	// The returned pointers are used to start each motion.
+	ofxMotion3D& spawn3d(Effect& e, ofxMotion3D::DrawMode drawMode, glm::vec3 pos, glm::vec3 size, ofColor color,
+		OFX_MOTION_3D::MoveLinear*& linear, OFX_MOTION_3D::Spin*& spin);
+	// Draws dark edges on a box, so the depth is easy to see
+	void drawBoxEdges(const ofxMotion3D& m);
 
 	// Variations with the newer motions
 	void fountain(Effect& e, glm::vec2 pos);     // Projectile

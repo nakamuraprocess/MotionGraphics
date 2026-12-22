@@ -2,7 +2,7 @@
 
 A Patatap-style motion graphics app made with [openFrameworks](https://openframeworks.cc/) and [ofxMotion](https://github.com/nakamuraprocess/ofxMotion).
 
-Click anywhere or press a key, and one of 25 animations plays. Every animation is built with the motions of ofxMotion, combining movement, rotation, physics and color changes.
+Click anywhere or press a key, and one of 26 animations plays. Every animation is built with the motions of ofxMotion, combining movement, rotation, physics and color changes.
 
 ## Prerequisites
 
@@ -39,7 +39,7 @@ Click anywhere or press a key, and one of 25 animations plays. Every animation i
 | Input | Action |
 | --- | --- |
 | Click | Plays a random animation at the clicked position |
-| `Q` - `P`, `A` - `L`, `Z` - `N` (see below) | Plays the animation assigned to the key at a random position |
+| `Q` - `P`, `A` - `L`, `Z` - `M` (see below) | Plays the animation assigned to the key at a random position |
 | `Space` | Changes the background color |
 
 The background color also changes now and then when an animation plays.
@@ -67,10 +67,11 @@ The background color also changes now and then when an animation plays.
 
 | Key | Name | Motions | Description |
 | --- | --- | --- | --- |
-| `D` | tunnel | MoveLinear (3D), FadeInFadeOut | Boxes flying out of the depth toward the viewer |
-| `F` | explode3d | MoveLinear (3D), FadeInFadeOut | Boxes, spheres and cones exploding in all 3D directions |
-| `G` | ring3d | MoveLinear (3D), FadeInFadeOut | Spheres gathering from the depth into a ring |
-| `H` | sink | MoveLinear (3D), FadeInFadeOut | A grid of cubes sinking into the depth |
+| `D` | tunnel | Parallel (MoveLinear + Spin), FadeInFadeOut | Boxes flying out of the depth toward the viewer |
+| `F` | explode3d | Parallel (MoveLinear + Spin), FadeInFadeOut | Boxes, spheres and cones exploding in all 3D directions |
+| `G` | ring3d | Parallel (MoveLinear), FadeInFadeOut | Spheres gathering from the depth into a ring |
+| `H` | sink | Parallel (MoveLinear + Spin), FadeInFadeOut | A grid of cubes sinking into the depth |
+| `M` | tornado | Parallel (Helix + Spin + Scale), FadeInFadeOut | Boxes rising in a widening spiral like a tornado |
 
 ### Physics, deformation and color
 
@@ -92,7 +93,7 @@ The background color also changes now and then when an animation plays.
 * Each motion is created with `setup(now, ...)` and started right away with `start*()`.
 * The app keeps its own clock (`now += 1 / fps`), so the animations play at the same speed in every run.
 * When `isAlive()` of a motion becomes `false`, the motion is removed. An effect is removed when it has no motions left.
-* `ofxMotion3D` only calculates the position and the color, so the app draws the 3D shapes itself.
+* 3D shapes are drawn by `ofxMotion3D::draw()` with a draw mode (`BOX`, `SPHERE`, `CONE`). Spinning is added with `Parallel` (for example `MoveLinear` + `Spin`).
 
 ## License
 
