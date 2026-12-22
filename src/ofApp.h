@@ -23,26 +23,11 @@ struct Part3D {
 };
 
 // A group of motions spawned by a single click or key press.
+// Each part is removed when ofxMotion2D/3D::isAlive() becomes false,
+// and the effect is removed when it has no parts left.
 struct Effect {
 	std::vector<std::unique_ptr<ofxMotion2D>> parts;
 	std::vector<Part3D> parts3d;
-
-	// An effect is alive while at least one of its parts is still animating.
-	bool isAlive() const {
-		for (const auto& p : parts) {
-			if (p->getStateMotionTransform() == MotionBase::RUNNING ||
-				p->getStateMotionColor() == MotionBase::RUNNING) {
-				return true;
-			}
-		}
-		for (const auto& p : parts3d) {
-			if (p.motion->getStateMotionTransform() == MotionBase::RUNNING ||
-				p.motion->getStateMotionColor() == MotionBase::RUNNING) {
-				return true;
-			}
-		}
-		return false;
-	}
 };
 
 class ofApp : public ofBaseApp {
@@ -84,6 +69,17 @@ private:
 	void sink(Effect& e, glm::vec2 pos);
 	void draw3d(const Part3D& p);
 
+	// Variations with the newer motions
+	void fountain(Effect& e, glm::vec2 pos);     // Projectile
+	void pendulums(Effect& e, glm::vec2 pos);    // Oscillate
+	void springs(Effect& e, glm::vec2 pos);      // Spring
+	void jelly(Effect& e, glm::vec2 pos);        // Shake + Flash
+	void snake(Effect& e, glm::vec2 pos);        // Path + MultiGradation
+	void cards(Effect& e, glm::vec2 pos);        // Flip + Blink
+	void satellites(Effect& e, glm::vec2 pos);   // Orbit + Pulse
+	void rainbowRing(Effect& e, glm::vec2 pos);  // MoveRadial + HueCycle
+	void neon(Effect& e, glm::vec2 pos);         // Skew + Flicker
+
 	std::vector<std::function<void(Effect&, glm::vec2)>> variations;
 	std::vector<Effect> effects;
 
@@ -92,7 +88,7 @@ private:
 	ofColor bgColorTarget;
 
 	// Keys assigned to the variations, in this order
-	const std::string keyOrder = "qwertyuiopasdfghjkl";
+	const std::string keyOrder = "qwertyuiopasdfghjklzxcvbnm";
 
 	float now = 0.0f, delta = 0.0f, fps = 60.0f;
 	const size_t maxEffects = 64;

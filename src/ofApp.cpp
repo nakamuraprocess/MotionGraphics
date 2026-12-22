@@ -44,7 +44,16 @@ void ofApp::setup() {
 		[this](Effect& e, glm::vec2 p) { tunnel(e, p); },
 		[this](Effect& e, glm::vec2 p) { explode3d(e, p); },
 		[this](Effect& e, glm::vec2 p) { ring3d(e, p); },
-		[this](Effect& e, glm::vec2 p) { sink(e, p); }
+		[this](Effect& e, glm::vec2 p) { sink(e, p); },
+		[this](Effect& e, glm::vec2 p) { fountain(e, p); },
+		[this](Effect& e, glm::vec2 p) { pendulums(e, p); },
+		[this](Effect& e, glm::vec2 p) { springs(e, p); },
+		[this](Effect& e, glm::vec2 p) { jelly(e, p); },
+		[this](Effect& e, glm::vec2 p) { snake(e, p); },
+		[this](Effect& e, glm::vec2 p) { cards(e, p); },
+		[this](Effect& e, glm::vec2 p) { satellites(e, p); },
+		[this](Effect& e, glm::vec2 p) { rainbowRing(e, p); },
+		[this](Effect& e, glm::vec2 p) { neon(e, p); }
 	};
 }
 
@@ -62,9 +71,15 @@ void ofApp::update() {
 		}
 	}
 
-	// Remove finished effects
+	// Remove finished parts, then effects with no parts left
+	for (auto& e : effects) {
+		e.parts.erase(std::remove_if(e.parts.begin(), e.parts.end(),
+			[](const std::unique_ptr<ofxMotion2D>& p) { return !p->isAlive(); }), e.parts.end());
+		e.parts3d.erase(std::remove_if(e.parts3d.begin(), e.parts3d.end(),
+			[](const Part3D& p) { return !p.motion->isAlive(); }), e.parts3d.end());
+	}
 	effects.erase(std::remove_if(effects.begin(), effects.end(),
-		[](const Effect& e) { return !e.isAlive(); }), effects.end());
+		[](const Effect& e) { return e.parts.empty() && e.parts3d.empty(); }), effects.end());
 }
 
 //--------------------------------------------------------------
@@ -516,5 +531,160 @@ void ofApp::sink(Effect& e, glm::vec2 pos) {
 			p.startTime = now;
 			e.parts3d.push_back(std::move(p));
 		}
+	}
+}
+
+//==============================================================
+// Variations with the newer motions
+//==============================================================
+
+// Circles shooting up and falling down with gravity
+void ofApp::fountain(Effect& e, glm::vec2 pos) {
+	const int n = 24;
+	ofColor color = pickColor();
+	for (int i = 0; i < n; i++) {
+		auto m = std::make_unique<ofxMotion2D>();
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::Projectile>());
+		m->setMotionColor(std::make_unique<FadeInFadeOut>());
+		m->setup(now, DM::CIRCLE, pos, glm::vec2(1.0, 1.0), 14, 14, 0.0f, color, AM::ANCHOR_CENTER);
+		glm::vec2 velocity(ofRandom(-250, 250), ofRandom(-750, -450));
+		m->getMotionTransform()->startProjectile(velocity, glm::vec2(0, 1400), false, 1.3, ofRandom(0.15));
+		fade(*m, 0.9, 0.5);
+		e.parts.push_back(std::move(m));
+	}
+}
+
+// A row of bars swinging like pendulums, slightly out of step
+void ofApp::pendulums(Effect& e, glm::vec2 pos) {
+	const int n = 7;
+	const float spacing = 50;
+	ofColor color = pickColor();
+	for (int i = 0; i < n; i++) {
+		glm::vec2 p(pos.x + (i - (n - 1) * 0.5f) * spacing, pos.y);
+		auto m = std::make_unique<ofxMotion2D>();
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::Oscillate>());
+		m->setMotionColor(std::make_unique<FadeInFadeOut>());
+		m->setup(now, DM::RECT, p, glm::vec2(1.0, 1.0), 10, 140, 0.0f, color, AM::ANCHOR_CENTER);
+		m->getMotionTransform()->startOscillate(MotionTransform2D::OSCILLATE_ROTATION, glm::vec2(50, 0), glm::vec2(0, 0), 1.2, 2.0, 0.06 * i, ofxeasing::linear::easeNone);
+		fade(*m, 1.6, 0.5);
+		e.parts.push_back(std::move(m));
+	}
+}
+
+// Circles jumping out and settling with a spring
+void ofApp::springs(Effect& e, glm::vec2 pos) {
+	const int n = 10;
+	ofColor color = pickColor();
+	for (int i = 0; i < n; i++) {
+		glm::vec2 target = pos + glm::vec2(ofRandom(-250, 250), ofRandom(-200, 200));
+		auto m = std::make_unique<ofxMotion2D>();
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::Spring>());
+		m->setMotionColor(std::make_unique<FadeInFadeOut>());
+		m->setup(now, DM::CIRCLE, pos, glm::vec2(1.0, 1.0), 30, 30, 0.0f, color, AM::ANCHOR_CENTER);
+		m->getMotionTransform()->startSpring(target, 180.0, 8.0, 0.03 * i);
+		fade(*m, 1.2, 0.5);
+		e.parts.push_back(std::move(m));
+	}
+}
+
+// A big square that wobbles and flashes white
+void ofApp::jelly(Effect& e, glm::vec2 pos) {
+	auto m = std::make_unique<ofxMotion2D>();
+	m->setMotionTransform(std::make_unique<OFX_MOTION_2D::Shake>());
+	m->setMotionColor(std::make_unique<Flash>());
+	m->setup(now, DM::RECT, pos, glm::vec2(1.0, 1.0), 180, 180, 0.0f, pickColor(), AM::ANCHOR_CENTER);
+	m->getMotionTransform()->startShake(glm::vec2(30, 30), 22.0, 0.9, 0.0, ofxeasing::quad::easeOut);
+	m->getMotionColor()->startFlash(ofColor(255), 0.9, 0.0, ofxeasing::quad::easeOut);
+	e.parts.push_back(std::move(m));
+}
+
+// A chain of rectangles following a random smooth path, changing color on the way
+void ofApp::snake(Effect& e, glm::vec2 pos) {
+	const int n = 14;
+	std::vector<glm::vec2> points = { pos };
+	for (int i = 0; i < 4; i++) {
+		points.push_back(glm::vec2(ofRandom(ofGetWidth() * 0.1, ofGetWidth() * 0.9), ofRandom(ofGetHeight() * 0.1, ofGetHeight() * 0.9)));
+	}
+	std::vector<ofColor> colors = { pickColor(), pickColor(), pickColor() };
+	for (int i = 0; i < n; i++) {
+		float delay = 0.04f * i;
+		auto m = std::make_unique<ofxMotion2D>();
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::Path>());
+		m->setMotionColor(std::make_unique<MultiGradation>());
+		m->setup(now, DM::RECT, pos, glm::vec2(1.0, 1.0), 26, 12, 0.0f, colors[0], AM::ANCHOR_CENTER);
+		m->getMotionTransform()->startPath(points, true, true, 1.6, delay, ofxeasing::cubic::easeInOut);
+		m->getMotionColor()->setColorSpace(MotionColor::COLOR_SPACE_HSB);
+		m->getMotionColor()->startMultiGradation(colors, 1.6, delay, ofxeasing::linear::easeNone);
+		e.parts.push_back(std::move(m));
+	}
+}
+
+// A row of cards flipping over one after another, then blinking out
+void ofApp::cards(Effect& e, glm::vec2 pos) {
+	const int n = 5;
+	const float spacing = 100;
+	ofColor color = pickColor();
+	for (int i = 0; i < n; i++) {
+		glm::vec2 p(pos.x + (i - (n - 1) * 0.5f) * spacing, pos.y);
+		float delay = 0.08f * i;
+		auto m = std::make_unique<ofxMotion2D>();
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::Flip>());
+		m->setMotionColor(std::make_unique<Blink>());
+		m->setup(now, DM::RECT, p, glm::vec2(1.0, 1.0), 80, 110, 0.0f, color, AM::ANCHOR_CENTER);
+		m->getMotionTransform()->startFlip(true, 0.6, delay, ofxeasing::quad::easeInOut);
+		m->getMotionColor()->startBlink(3, 0.6, 0.6 + delay);
+		e.parts.push_back(std::move(m));
+	}
+}
+
+// Circles revolving around the click position, pulsing in white
+void ofApp::satellites(Effect& e, glm::vec2 pos) {
+	const int n = 6;
+	ofColor color = pickColor();
+	for (int i = 0; i < n; i++) {
+		float radius = ofRandom(60, 180);
+		float radian = TWO_PI / n * i;
+		glm::vec2 start = pos + glm::vec2(cos(radian), sin(radian)) * radius;
+		float sweep = (i % 2 == 0) ? 360.0f : -360.0f;
+		auto m = std::make_unique<ofxMotion2D>();
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::Orbit>());
+		m->setMotionColor(std::make_unique<Pulse>());
+		m->setup(now, DM::CIRCLE, start, glm::vec2(1.0, 1.0), 24, 24, 0.0f, color, AM::ANCHOR_CENTER);
+		m->getMotionTransform()->startOrbit(pos, sweep, false, 1.6, 0.0, ofxeasing::cubic::easeInOut);
+		m->getMotionColor()->startPulse(ofColor(255), 3.0, 1.6, 0.0, ofxeasing::sine::easeInOut);
+		e.parts.push_back(std::move(m));
+	}
+}
+
+// A ring of circles spreading out while their colors go around the rainbow
+void ofApp::rainbowRing(Effect& e, glm::vec2 pos) {
+	const int n = 20;
+	for (int i = 0; i < n; i++) {
+		ofColor color;
+		color.setHsb(255.0f / n * i, 200, 255);
+		auto m = std::make_unique<ofxMotion2D>();
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::MoveRadial>());
+		m->setMotionColor(std::make_unique<HueCycle>());
+		m->setup(now, DM::CIRCLE, pos, glm::vec2(1.0, 1.0), 20, 20, 0.0f, color, AM::ANCHOR_CENTER);
+		m->getMotionTransform()->startMoveRadial(TWO_PI / n * i, glm::vec2(0, 0), glm::vec2(180, 180), 1.2, 0.0, ofxeasing::quart::easeOut);
+		m->getMotionColor()->startHueCycle(1.0, 1.2, 0.0, ofxeasing::linear::easeNone);
+		e.parts.push_back(std::move(m));
+	}
+}
+
+// Stacked bars slanting from side to side and flickering like a broken neon sign
+void ofApp::neon(Effect& e, glm::vec2 pos) {
+	const int n = 5;
+	const float spacing = 30;
+	ofColor color = pickColor();
+	for (int i = 0; i < n; i++) {
+		glm::vec2 p(pos.x, pos.y + (i - (n - 1) * 0.5f) * spacing);
+		auto m = std::make_unique<ofxMotion2D>();
+		m->setMotionTransform(std::make_unique<OFX_MOTION_2D::Skew>());
+		m->setMotionColor(std::make_unique<Flicker>());
+		m->setup(now, DM::RECT, p, glm::vec2(1.0, 1.0), 260, 16, 0.0f, color, AM::ANCHOR_CENTER);
+		m->getMotionTransform()->startSkew(glm::vec2(-30, 0), glm::vec2(30, 0), 1.4, 0.0, ofxeasing::sine::easeInOut);
+		m->getMotionColor()->startFlicker(0.9, 14.0, true, 1.4, 0.0);
+		e.parts.push_back(std::move(m));
 	}
 }
