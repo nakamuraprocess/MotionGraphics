@@ -658,6 +658,7 @@ void ofApp::ring3d(Effect& e, glm::vec2 pos) {
 
 // A grid of cubes sinking into the depth, from the center outward
 void ofApp::sink(Effect& e, glm::vec2 pos) {
+	const int sign = ofSign(ofRandomf());
 	const int cols = 5;
 	const float spacing = 70;
 	ofColor color = pickColor();
@@ -665,15 +666,15 @@ void ofApp::sink(Effect& e, glm::vec2 pos) {
 		for (int x = 0; x < cols; x++) {
 			glm::vec2 offset((x - (cols - 1) * 0.5f) * spacing, (y - (cols - 1) * 0.5f) * spacing);
 			float delay = glm::length(offset) / spacing * 0.08f;
-			glm::vec3 from(pos.x + offset.x, pos.y + offset.y, 200);
+			glm::vec3 from(pos.x + offset.x, pos.y + offset.y, -200);
 			glm::vec3 to(from.x, from.y, -2500);
 
 			OFX_MOTION_3D::MoveLinear* linear;
 			OFX_MOTION_3D::Spin* spin;
 			auto& m = spawn3d(e, ofxMotion3D::BOX, from, glm::vec3(56), color, linear, spin);
-			linear->startMoveLinear(from, to, 1.2, delay, ofxeasing::quart::easeIn);
-			spin->startSpin(glm::vec3(1, 1, 0), 90.0f * (1.4f + delay), 1.4 + delay, 0.0, ofxeasing::linear::easeNone);
-			m.getMotionColor()->startFadeInFadeOut(0, 255, 0.0, 0.8 + delay, 0.6, ofxeasing::linear::easeNone);
+			linear->startMoveLinear(from, to, 1.4, delay * 0.5, ofxeasing::quart::easeIn);
+			spin->startSpin(glm::vec3(1, 1, 0), sign * 270.0f * (1.4f + delay), 1.6, 0.0, ofxeasing::linear::easeIn);
+			m.getMotionColor()->startFadeInFadeOut(0, 255, 0.0, 0.8 + delay * 0.5, 0.6, ofxeasing::linear::easeNone);
 		}
 	}
 }
