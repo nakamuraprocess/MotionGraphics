@@ -29,6 +29,8 @@ private:
 	// Spawns a random (or specified) animation at the given position.
 	void trigger(glm::vec2 pos, int variation = -1);
 	void changeBackground();
+	// true while an effect whose motions have the given name is still playing
+	bool isPlaying(const std::string& name) const;
 	ofColor pickColor();
 
 	// Shows the motion at full alpha for "hold" seconds, then fades out.

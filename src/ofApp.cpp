@@ -138,6 +138,11 @@ void ofApp::trigger(glm::vec2 pos, int variation) {
 		variation = (int)ofRandom(variations.size());
 	}
 
+	// curtain covers the whole screen, so it never plays twice at the same time
+	if (variations[variation].name == "curtain" && isPlaying("curtain")) {
+		return;
+	}
+
 	if (effects.size() >= maxEffects) {
 		effects.erase(effects.begin());
 	}
@@ -158,6 +163,19 @@ void ofApp::trigger(glm::vec2 pos, int variation) {
 	if (ofRandom(1.0) < 0.2) {
 		changeBackground();
 	}
+}
+
+//--------------------------------------------------------------
+bool ofApp::isPlaying(const std::string& name) const {
+	for (const auto& e : effects) {
+		for (const auto& p : e.parts) {
+			if (p->getMotionName() == name) return true;
+		}
+		for (const auto& p : e.parts3d) {
+			if (p->getMotionName() == name) return true;
+		}
+	}
+	return false;
 }
 
 //--------------------------------------------------------------
@@ -331,12 +349,20 @@ void ofApp::curves(Effect& e, glm::vec2 pos) {
 }
 
 // A full-screen color panel sweeping across the screen
+// in one of four directions: top to bottom, bottom to top, left to right or right to left
 void ofApp::curtain(Effect& e, glm::vec2 pos) {
 	float w = ofGetWidth();
 	float h = ofGetHeight();
-	bool vertical = ofRandom(1.0) < 0.5;
-	glm::vec2 from = vertical ? glm::vec2(0, -h) : glm::vec2(-w, 0);
-	glm::vec2 to = vertical ? glm::vec2(0, h) : glm::vec2(w, 0);
+	// Start and end of the top-left corner of the panel, from outside the screen to outside the other side
+	const glm::vec2 directions[4][2] = {
+		{ glm::vec2(0, -h), glm::vec2(0, h) },   // top to bottom
+		{ glm::vec2(0, h), glm::vec2(0, -h) },   // bottom to top
+		{ glm::vec2(-w, 0), glm::vec2(w, 0) },   // left to right
+		{ glm::vec2(w, 0), glm::vec2(-w, 0) }    // right to left
+	};
+	int direction = (int)ofRandom(4) % 4;
+	glm::vec2 from = directions[direction][0];
+	glm::vec2 to = directions[direction][1];
 	auto m = std::make_unique<ofxMotion2D>();
 	m->setMotionTransform(std::make_unique<OFX_MOTION_2D::MoveLinear>());
 	m->setMotionColor(std::make_unique<DefaultColor>());
