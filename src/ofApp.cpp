@@ -36,7 +36,6 @@ void ofApp::setup() {
 		ofColor::darkBlue,
 		ofColor::darkCyan,
 		ofColor::darkGoldenRod,
-		ofColor::darkGray,
 		ofColor::darkGreen,
 		ofColor::darkGrey,
 		ofColor::darkKhaki,
@@ -54,8 +53,6 @@ void ofApp::setup() {
 		ofColor::darkViolet,
 		ofColor::deepPink,
 		ofColor::deepSkyBlue,
-		ofColor::dimGray,
-		ofColor::dimGrey,
 		ofColor::dodgerBlue,
 		ofColor::fireBrick,
 		ofColor::floralWhite,
@@ -319,20 +316,25 @@ bool ofApp::isPlaying(const std::string& name) const {
 
 //--------------------------------------------------------------
 void ofApp::changeBackground() {
-	ofColor next;
-	do {
-		next = palette[(int)ofRandom(palette.size())];
-	} while (next == bgColorTarget);
+	// Next color in the palette, skipping a color that looks the same as the current background
+	// (the palette has pairs with the same value, such as gray and grey)
+	ofColor next = bgColorTarget;
+	for (size_t i = 0; i < palette.size() && next == bgColorTarget; i++) {
+		paletteIndexBackground = (paletteIndexBackground + 1) % palette.size();
+		next = palette[paletteIndexBackground];
+	}
 	bgColorTarget = next;
 	background.getMotionColor()->startColorGradation(bgColorTarget, 0.4, ofxeasing::quad::easeOut);
 }
 
 //--------------------------------------------------------------
 ofColor ofApp::pickColor() {
-	ofColor c;
-	do {
-		c = palette[(int)ofRandom(palette.size())];
-	} while (c == bgColorTarget);
+	// Next color in the palette, skipping the color of the background so the shapes stay visible
+	ofColor c = bgColorTarget;
+	for (size_t i = 0; i < palette.size() && c == bgColorTarget; i++) {
+		c = palette[paletteIndexColor];
+		paletteIndexColor = (paletteIndexColor + 1) % palette.size();
+	}
 	return c;
 }
 

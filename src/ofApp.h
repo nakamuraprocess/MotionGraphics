@@ -85,6 +85,10 @@ private:
 
 	ofxMotion2D background;
 	std::vector<ofColor> palette;
+	// Colors are picked from the palette in order (not at random).
+	// The shapes and the background each go through the palette with their own index.
+	size_t paletteIndexColor = 0;
+	size_t paletteIndexBackground = 0;
 	ofColor bgColorTarget;
 
 	// Keys assigned to the variations, in this order
